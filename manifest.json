@@ -32,6 +32,7 @@
         "guides/3111.js": "3ae07f197ce94ec237267cd7e762bb8bcf497308e722246a916ad8a1419554c8",
         "guides/3123.js": "d061aa0b3bf4115700c4763a73babaab0ea19a28c4661e07e92a5890f5498fc8",
         "guides/3126.js": "16717e0725fd0b9364ca5afa6bc077d9503b900d80abf88f72cd2db83d449cc1",
+        "guides/3131.js": "8f3f02734fafc3219637feca401e119424dc262e0ffabbadf25140f8d0f75836",
         "guides/3147.js": "1260b01bb2ed611ac4f38cbcbde2a5c9e4390434092467315d9273f7a2a407dd",
         "guides/3201.js": "7d32e08858a76a5ac4b3ba711bfd84b0fe27fd6488f44198d36f9f4a9fd4ceea",
         "guides/3202.js": "b30a66b3f95cbf712140b15e73e525535aae29bb519f8bc2fa19c20dd67f39c2",
@@ -99,7 +100,7 @@
         "index.js": "e96e5d5833e0c28967b3ac43f017af0e0c0a33ffa686f20c4398d86222eba491",
         "lang/dungeons.js": "4c4a16197bf9898e0a420c082c67457b007253db9a125cfe875e69c0fd0b16d9",
         "lang/strings.js": "33e95fa48d7a386620e561e696e52d7f72253bb1b2de749a99336110aaaade34",
-        "module.json": "da561ad97eb5b671d8fe541c5d2891efcf99e2045f169d7278e69b1f212cc76c",
+        "module.json": "e75d0293aa325d2a5f68ed21c37abca306ef71756aa48fd03aee9bc28548ae37",
         "settings_migrator.js": "febf6c909b0bcfb5ce27c8336ddd6fb6fdf83d7f0549516e9cddc740f72b8ea6"
     }
 }
