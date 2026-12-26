@@ -330,6 +330,10 @@ module.exports = (dispatch, handlers, guide, lang) => {
 
 			if (hpPercent < 80 && !ninth_floor_eighty) {
 				ninth_floor_eighty = true;
+
+				if (ninth_wings && ninth_wings.gameId === event.id && ninth_wings.finisher) {
+					predict_ninth_wings();
+				}
 			}
 		}
 	});
@@ -558,21 +562,12 @@ module.exports = (dispatch, handlers, guide, lang) => {
 	let counter1_date = null;
 
 	let enrage = false;
-	let enrage_time = 0;
+	let ninth_wings = null;
 	let ninth_floor_eighty = false;
 	let prev_back_attack = 0;
 	let prev_prev_back_attack = 0;
 	let ninth_triple_swipe_remaining = 0;
 	let prev_date = 0;
-
-	dispatch.hook("S_NPC_STATUS", 2, event => {
-		if (!is_ninth_floor) return;
-
-		if (event.enraged && event.remainingEnrageTime == 36000) {
-			enrage_time = new Date();
-			enrage = true;
-		}
-	});
 
 	function boss_backattack_event() {
 		end_back_time = new Date() - back_time;
@@ -654,121 +649,202 @@ module.exports = (dispatch, handlers, guide, lang) => {
 		}
 	}
 
-	let ninth_swipe_wings_curr = 0;
+	function draw_ninth_wings(left) {
+		const wings = ninth_wings;
+		const duration = wings.expiresAt - Date.now();
 
-	dispatch.hook("S_ACTION_STAGE", 9, event => {
-		if (event.skill.huntingZoneId !== 434 || event.templateId !== 9000) return;
-
-		if (![1407, 1408].includes(event.skill.id)) {
-			ninth_swipe_wings_curr = 0;
+		if (duration <= 0) {
+			clear_ninth_wings();
+			return;
 		}
-	});
 
-	function ninth_new_swipe_event(curr, ent) {
-		handlers.despawn_all({ tag: "ninth_wings" });
-		ninth_swipe_wings_curr = curr;
+		if (wings.announced !== left) {
+			wings.announced = left;
 
-		ninth_triple_swipe_remaining--;
+			let swipe_msg = left ? "Left swipe" : "Right swipe";
+			let swipe_msg_ru = left ? "Удар влево" : "Удар вправо";
 
-		if (ninth_triple_swipe_remaining > 0) {
-			if (curr == 1407) {
-				handlers.event([
-					{ type: "text", sub_type: "message", message_RU: "Левый", message: "Left", tag: "ninth_wings" },
-					{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "marker", args: [false, 300, 100, 0, 2000, true, null], tag: "ninth_wings" },
-					{ type: "spawn", func: "marker", args: [false, 230, 100, 0, 2000, true, null], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 20, 160, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 12, 220, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 10, 300, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 8, 360, 0, 2000], tag: "ninth_wings" }
-				]);
-			} else {
-				handlers.event([
-					{ type: "text", sub_type: "message", message_RU: "Правый", message: "Right", tag: "ninth_wings" },
-					{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "marker", args: [false, 60, 100, 0, 2000, true, null], tag: "ninth_wings" },
-					{ type: "spawn", func: "marker", args: [false, 130, 100, 0, 2000, true, null], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 20, 160, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 12, 220, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 10, 300, 0, 2000], tag: "ninth_wings" },
-					{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 8, 360, 0, 2000], tag: "ninth_wings" }
-
-				]);
+			if (wings.phase !== "windup") {
+				swipe_msg = left ? "Second swipe left" : "Second swipe right";
+				swipe_msg_ru = left ? "Второй удар влево" : "Второй удар вправо";
+			} else if (wings.double) {
+				swipe_msg += "(double)";
+				swipe_msg_ru += "(Двойные)";
 			}
-		} else if (curr == 1407) {
-			handlers.event([
-				{ type: "text", sub_type: "message", message_RU: "Левый", message: "Left (Double)", tag: "ninth_wings" },
-				{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "marker", args: [false, 300, 100, 0, 2000, true, null], tag: "ninth_wings" },
-				{ type: "spawn", func: "marker", args: [false, 230, 100, 0, 2000, true, null], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 20, 160, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 12, 220, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 10, 300, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 8, 360, 0, 2000], tag: "ninth_wings" }
-			]);
-		} else {
-			handlers.event([
-				{ type: "text", sub_type: "message", message_RU: "Правый", message: "Right (Double)", tag: "ninth_wings" },
-				{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "marker", args: [false, 60, 100, 0, 2000, true, null], tag: "ninth_wings" },
-				{ type: "spawn", func: "marker", args: [false, 130, 100, 0, 2000, true, null], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 20, 160, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 12, 220, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 10, 300, 0, 2000], tag: "ninth_wings" },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 8, 360, 0, 2000], tag: "ninth_wings" }
-			]);
+
+			handlers.text({
+				sub_type: "message",
+				message: swipe_msg,
+				message_RU: swipe_msg_ru
+			});
+		}
+
+		if (wings.timer || wings.left === left) return;
+
+		wings.left = left;
+
+		handlers.despawn_all({ tag: "ninth_wings" });
+
+		const from = left ? 180 : 0;
+		const to = from + 180;
+
+		handlers.event([
+			{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, duration], tag: "ninth_wings" },
+			{ type: "spawn", func: "marker", args: [false, left ? 60 : 300, 100, 0, duration, true, null], tag: "ninth_wings" },
+			{ type: "spawn", func: "marker", args: [false, left ? 130 : 230, 100, 0, duration, true, null], tag: "ninth_wings" },
+			{ type: "spawn", func: "semicircle", args: [from, to, 912, 0, 0, 20, 160, 0, duration], tag: "ninth_wings" },
+			{ type: "spawn", func: "semicircle", args: [from, to, 912, 0, 0, 12, 220, 0, duration], tag: "ninth_wings" },
+			{ type: "spawn", func: "semicircle", args: [from, to, 912, 0, 0, 10, 300, 0, duration], tag: "ninth_wings" },
+			{ type: "spawn", func: "semicircle", args: [from, to, 912, 0, 0, 8, 360, 0, duration], tag: "ninth_wings" }
+		], wings);
+	}
+
+	function predict_ninth_wings() {
+		const wings = ninth_wings;
+
+		if (!wings) return;
+
+		if (wings.phase === "windup") {
+			draw_ninth_wings(wings.skillId === 1401 ? enrage : !enrage);
+		} else if (wings.phase === "first" && (wings.finisher ? ninth_floor_eighty : wings.double)) {
+			draw_ninth_wings(wings.secondLeftNormal !== enrage);
 		}
 	}
 
-	function ninth_old_swipe_event(curr, ent) {
-		enrage = !(new Date() - enrage_time >= 35500);
-		const curr_triple_swipe_remaining = ninth_triple_swipe_remaining;
-		const message_left = enrage ? ["Удар влево(Двойные)", "Left swipe(double)"] : ["Удар вправо(Двойные)", "Right swipe(double)"]; // 1401 удар вправо
-		const message_right = enrage ? ["Удар вправо(Двойные)", "Right swipe(double)"] : ["Удар влево(Двойные)", "Left swipe(double)"]; // 1402 удар влево
-		const message_triple_swipe_left = enrage ? ["Удар влево", "Right swipe"] : ["Удар вправо", "Left swipe"];
-		const message_triple_swipe_right = enrage ? ["Удар вправо", "Left swipe"] : ["Удар влево", "Right swipe"];
-		const message_left_id = enrage ? 1 : 0;
-		const message_right_id = enrage ? 0 : 1;
-		const last_triple_swipe_double = ninth_floor_eighty && curr_triple_swipe_remaining == 1;
+	function ninth_swipe_event(ent) {
+		if (ninth_wings && ent.id !== undefined && ninth_wings.id === ent.id && ninth_wings.gameId === ent.gameId && ninth_wings.skillId === ent.skill.id) return;
 
-		function get_swipe_markers(message_RU, message) {
-			return [[
-				{ type: "text", sub_type: "message", message_RU: message_RU, message: message },
-				{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000] },
-				{ type: "spawn", func: "marker", args: [false, 300, 100, 0, 2000, true, null] },
-				{ type: "spawn", func: "marker", args: [false, 230, 100, 0, 2000, true, null] },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 20, 160, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 12, 220, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 10, 300, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [0, 180, 912, 0, 0, 8, 360, 0, 2000] }
-			],
-			[
-				{ type: "text", sub_type: "message", message_RU: message_RU, message: message },
-				{ type: "spawn", func: "vector", args: [553, 360, 400, 180, 800, 0, 2000] },
-				{ type: "spawn", func: "marker", args: [false, 60, 100, 0, 2000, true, null] },
-				{ type: "spawn", func: "marker", args: [false, 130, 100, 0, 2000, true, null] },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 20, 160, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 12, 220, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 10, 300, 0, 2000] },
-				{ type: "spawn", func: "semicircle", args: [180, 360, 912, 0, 0, 8, 360, 0, 2000] }
-			]];
-		}
+		clear_ninth_wings();
 
-		if (ninth_triple_swipe_remaining > 0) {
+		const remaining = ninth_triple_swipe_remaining;
+
+		ninth_wings = {
+			phase: "windup",
+			gameId: ent.gameId,
+			id: ent.id,
+			skillId: ent.skill.id,
+			loc: ent.loc.clone(),
+			double: remaining === 0 || (remaining === 1 && ninth_floor_eighty),
+			expiresAt: Date.now() + 2000
+		};
+
+		if (remaining > 0) {
 			ninth_triple_swipe_remaining--;
 		}
 
-		if (ninth_triple_swipe_remaining == 0 && (curr_triple_swipe_remaining == 0 || last_triple_swipe_double)) {
-			if (curr == 1401) {
-				handlers.event(get_swipe_markers(...message_left)[message_left_id]);
-			} else {
-				handlers.event(get_swipe_markers(...message_right)[message_right_id]);
+		predict_ninth_wings();
+	}
+
+	function ninth_first_swipe(left, hit_time, ent) {
+		const windup = ninth_wings;
+
+		if (!windup || windup.gameId !== ent.gameId) return;
+
+		if (windup.phase !== "windup") {
+			if (windup.id !== ent.id || windup.skillId !== ent.skill.id) {
+				clear_ninth_wings();
 			}
-		} else if (curr == 1401) {
-			handlers.event(get_swipe_markers(...message_triple_swipe_left)[message_left_id]);
-		} else {
-			handlers.event(get_swipe_markers(...message_triple_swipe_right)[message_right_id]);
+
+			return;
 		}
+
+		draw_ninth_wings(left);
+
+		if (!ninth_wings) return;
+
+		const skill = ent.skill.id;
+		const wings = {
+			phase: "first",
+			gameId: ent.gameId,
+			id: ent.id,
+			skillId: skill,
+			loc: ent.loc.clone(),
+			double: windup.double,
+			finisher: [1119, 1120, 2119, 2120].includes(skill),
+			secondLeftNormal: [1104, 2107, 1119, 2120].includes(skill),
+			expiresAt: Date.now() + 2000
+		};
+
+		ninth_wings = wings;
+
+		if (!wings.double && !wings.finisher) return;
+
+		const delay = Math.floor((hit_time - 100) / (ent.speed || 1)) + 100;
+
+		wings.timer = dispatch.setTimeout(() => {
+			if (ninth_wings !== wings) return;
+
+			wings.timer = null;
+
+			predict_ninth_wings();
+		}, delay);
+	}
+
+	function ninth_second_swipe(left, ent) {
+		const wings = ninth_wings;
+
+		if (!wings || wings.gameId !== ent.gameId || wings.phase !== "first") return;
+
+		if (wings.timer) {
+			dispatch.clearTimeout(wings.timer);
+		}
+
+		const loc = ent.loc.clone();
+		const moved = loc.x !== wings.loc.x || loc.y !== wings.loc.y || loc.z !== wings.loc.z || loc.w !== wings.loc.w;
+
+		ninth_wings = {
+			...wings,
+			phase: "second",
+			id: ent.id,
+			skillId: ent.skill.id,
+			loc,
+			timer: null,
+			left: moved ? undefined : wings.left
+		};
+
+		draw_ninth_wings(left);
+	}
+
+	function ninth_rage_event(enraged, ent) {
+		if (boss_data && boss_data.gameId !== ent.gameId) return;
+
+		enrage = enraged;
+
+		if (ninth_wings && ninth_wings.gameId === ent.gameId) {
+			predict_ninth_wings();
+		}
+	}
+
+	function ninth_swipe_end(ent) {
+		if (!ninth_wings || ent.gameId !== ninth_wings.gameId || ent.id !== ninth_wings.id || ent.skill.id !== ninth_wings.skillId) return;
+		if (ninth_wings.phase !== "second" && (ent.type === 0 || ent.type === 4)) return;
+
+		clear_ninth_wings();
+	}
+
+	dispatch.hook("S_ACTION_STAGE", 9, event => {
+		if (!ninth_wings || event.gameId !== ninth_wings.gameId || event.stage !== 0) return;
+
+		if (![1401, 1402, 1104, 1107, 2104, 2107, 1119, 1120, 2119, 2120, 1701, 1702].includes(event.skill.id)) {
+			clear_ninth_wings();
+		}
+	});
+
+	function clear_ninth_wings() {
+		if (ninth_wings && ninth_wings.timer) {
+			dispatch.clearTimeout(ninth_wings.timer);
+		}
+
+		ninth_wings = null;
+
+		handlers.despawn_all({ tag: "ninth_wings" });
+	}
+
+	function reset_ninth_wings() {
+		clear_ninth_wings();
+
+		ninth_triple_swipe_remaining = 0;
+		enrage = false;
 	}
 
 	let triples_timer = null;
@@ -784,7 +860,6 @@ module.exports = (dispatch, handlers, guide, lang) => {
 				message_RU: "Скоро тройная"
 			});
 		}, 100000);
-
 	}
 
 	let secondary_timer = null;
@@ -802,7 +877,6 @@ module.exports = (dispatch, handlers, guide, lang) => {
 				});
 			}
 		}, 45000);
-
 	}
 	function reset_backevent() {
 		back_print = false;
@@ -818,8 +892,7 @@ module.exports = (dispatch, handlers, guide, lang) => {
 		is_ninth_floor = false;
 		ninth_floor_fifty = false;
 		ninth_floor_eighty = false;
-		enrage = false;
-		enrage_time = 0;
+		reset_ninth_wings();
 
 		if (triples_timer != null) {
 			dispatch.clearTimeout(triples_timer);
@@ -1307,19 +1380,10 @@ module.exports = (dispatch, handlers, guide, lang) => {
 		"s-434-8000-2303-0": "s-434-8000-1303-0",
 
 		// 9th FLOOR
-		"rb-434-9000": [
-			{ type: "func", func: () => enrage = true },
-			{ type: "func", func: () => enrage_time = new Date() },
-			{ type: "func", func: () => ninth_triple_swipe_remaining++, check_func: () => ninth_swipe_wings_curr },
-			{ type: "func", func: () => ninth_new_swipe_event, args: [ninth_swipe_wings_curr], check_func: () => ninth_swipe_wings_curr }
-		],
-		"re-434-9000": [
-			{ type: "func", func: () => enrage = false },
-			{ type: "func", func: () => enrage_time = 0 },
-			{ type: "func", func: () => ninth_triple_swipe_remaining++, check_func: () => ninth_swipe_wings_curr },
-			{ type: "func", func: () => ninth_new_swipe_event, args: [ninth_swipe_wings_curr], check_func: () => ninth_swipe_wings_curr }
-		],
+		"rb-434-9000": [{ type: "func", func: ninth_rage_event, args: [true] }],
+		"re-434-9000": [{ type: "func", func: ninth_rage_event, args: [false] }],
 		"ns-434-9000": [
+			{ type: "func", func: reset_ninth_wings },
 			{ type: "func", func: () => is_ninth_floor = true },
 			{ type: "func", func: ninth_triples_event },
 			{ type: "func", func: ninth_secondary_event },
@@ -1337,6 +1401,8 @@ module.exports = (dispatch, handlers, guide, lang) => {
 			{ type: "func", func: () => ninth_triple_swipe_remaining = 3 },
 			{ type: "func", func: ninth_triples_event }
 		],
+		"dm-0-0-9034902": [{ type: "func", func: () => ninth_triple_swipe_remaining = 2 }],
+		"dm-0-0-9034903": [{ type: "func", func: () => ninth_triple_swipe_remaining = 1 }],
 		"s-434-9000-1112-0": [{ type: "text", sub_type: "message", message_RU: "Рывок назад", message: "Back Move" }],
 		"s-434-9000-2112-0": "s-434-9000-1112-0",
 		"s-434-9000-1101-0": [{ type: "func", func: boss_backattack_event }],
@@ -1379,8 +1445,6 @@ module.exports = (dispatch, handlers, guide, lang) => {
 			{ type: "text", sub_type: "message", message_RU: "АоЕ", message: "AOE" },
 			{ type: "spawn", func: "circle", args: [false, 553, 0, 0, 8, 500, 100, 6000] }
 		],
-		"s-434-9000-1407-0": [{ type: "func", func: ninth_new_swipe_event, args: [1407] }],
-		"s-434-9000-1408-0": [{ type: "func", func: ninth_new_swipe_event, args: [1408] }],
 		"s-434-9000-2103-0": [{ type: "func", func: boss_backattack_event_new, args: [2103] }],
 		"s-434-9000-2105-0": [
 			{ type: "func", func: boss_backattack_event_new, args: [2105] },
@@ -1394,8 +1458,30 @@ module.exports = (dispatch, handlers, guide, lang) => {
 			{ type: "func", func: ninth_secondary_swipe }
 		],
 		"s-434-9000-1303-0": [{ type: "text", sub_type: "message", message_RU: "Крутилка", message: "Spin Attack" }],
-		"s-434-9000-1401-0": [{ type: "func", func: ninth_old_swipe_event, args: [1401] }],
-		"s-434-9000-1402-0": [{ type: "func", func: ninth_old_swipe_event, args: [1402] }],
+		"s-434-9000-1401-0": [{ type: "func", func: ninth_swipe_event }],
+		"s-434-9000-1402-0": [{ type: "func", func: ninth_swipe_event }],
+		"s-434-9000-1104-0": [{ type: "func", func: ninth_first_swipe, args: [false, 303] }],
+		"s-434-9000-1107-0": [{ type: "func", func: ninth_first_swipe, args: [true, 294] }],
+		"s-434-9000-2104-0": [{ type: "func", func: ninth_first_swipe, args: [false, 285] }],
+		"s-434-9000-2107-0": [{ type: "func", func: ninth_first_swipe, args: [true, 270] }],
+		"s-434-9000-1119-0": [{ type: "func", func: ninth_first_swipe, args: [false, 303] }],
+		"s-434-9000-1120-0": [{ type: "func", func: ninth_first_swipe, args: [true, 294] }],
+		"s-434-9000-2119-0": [{ type: "func", func: ninth_first_swipe, args: [false, 285] }],
+		"s-434-9000-2120-0": [{ type: "func", func: ninth_first_swipe, args: [true, 270] }],
+		"s-434-9000-1701-0": [{ type: "func", func: ninth_second_swipe, args: [false] }],
+		"s-434-9000-1702-0": [{ type: "func", func: ninth_second_swipe, args: [true] }],
+		"e-434-9000-1401": [{ type: "func", func: ninth_swipe_end }],
+		"e-434-9000-1402": "e-434-9000-1401",
+		"e-434-9000-1104": "e-434-9000-1401",
+		"e-434-9000-1107": "e-434-9000-1401",
+		"e-434-9000-2104": "e-434-9000-1401",
+		"e-434-9000-2107": "e-434-9000-1401",
+		"e-434-9000-1119": "e-434-9000-1401",
+		"e-434-9000-1120": "e-434-9000-1401",
+		"e-434-9000-2119": "e-434-9000-1401",
+		"e-434-9000-2120": "e-434-9000-1401",
+		"e-434-9000-1701": "e-434-9000-1401",
+		"e-434-9000-1702": "e-434-9000-1401",
 		"s-434-9000-1301-0": [{ type: "text", sub_type: "message", message_RU: "Стан", message: "Incoming Stun" }],
 		"s-434-9000-1801-0": [{ type: "text", sub_type: "message", message_RU: "Стан", message: "Incoming Stun" }],
 		"s-434-9000-1312-0": [{ type: "text", sub_type: "message", message_RU: "Миники", message: "Minions" }],
